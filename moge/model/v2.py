@@ -139,12 +139,14 @@ class MoGeModel(nn.Module):
         batch_size, _, img_h, img_w = image.shape
         device, dtype = image.device, image.dtype
 
+        base_h = img_h // 14
+        base_w = img_w // 14
         aspect_ratio = img_w / img_h
-        base_h, base_w = (num_tokens / aspect_ratio) ** 0.5, (num_tokens * aspect_ratio) ** 0.5
-        if isinstance(base_h, torch.Tensor):
-            base_h, base_w = base_h.round().long(), base_w.round().long()
-        else:
-            base_h, base_w = round(base_h), round(base_w)
+        #base_h, base_w = (num_tokens / aspect_ratio) ** 0.5, (num_tokens * aspect_ratio) ** 0.5
+        #if isinstance(base_h, torch.Tensor):
+        #    base_h, base_w = base_h.round().long(), base_w.round().long()
+        #else:
+        #    base_h, base_w = round(base_h), round(base_w)
 
         # Backbones encoding
         features, cls_token = self.encoder(image, base_h, base_w, return_class_token=True)
@@ -181,15 +183,20 @@ class MoGeModel(nn.Module):
         if metric_scale is not None:
             metric_scale = metric_scale.squeeze(1).exp()
 
-        return_dict = {
-            'points': points, 
-            'normal': normal,
-            'mask': mask,
-            'metric_scale': metric_scale
-        }
-        return_dict = {k: v for k, v in return_dict.items() if v is not None}
+        #return_dict = {
+        #    'points': points, 
+        #    'normal': normal,
+        #    'mask': mask,
+        #    'metric_scale': metric_scale
+        #}
+        #return_dict = {k: v for k, v in return_dict.items() if v is not None}
+        
+        # --- 修改为导出友好的元组格式 ---
+        # 强制按顺序返回 Tensor 元组，这样 Trace 就不会报错了
+        # 联咏转换时也会根据顺序识别输出
+        return (points, normal, mask, metric_scale)
 
-        return return_dict
+        #return return_dict
 
     @torch.inference_mode()
     def infer(

@@ -26,7 +26,11 @@ pip install torch torchvision onnx onnxruntime onnx-simplifier onnxscript opencv
 pip install -r requirements.txt
 ```
 
-### 3. 导出静态 ONNX 步骤
+### 3. pt下载地址
+
+https://huggingface.co/Ruicheng/moge-2-vits-normal/blob/main/model.pt
+
+### 4. 导出静态 ONNX 步骤
 
 - 第一步：设置分辨率
   确保 moge/model/v2.py 中的 base_h/w 与你的目标分辨率匹配：
@@ -49,13 +53,14 @@ pip install -r requirements.txt
   onnxsim moge_518_static.onnx moge_518_final.onnx --input-shape "image:1,3,518,518"
   ```
 
-### 4. 联咏编译指令参考
+### 5. 联咏编译指令参考
 
-将导出的 moge_518_final.onnx 放入联咏开发环境，使用以下指令进行量化与编译。由于模型较大，建议开启 tiling 并设置足够的 tcm-size。
+将导出的 moge_518_static.onnx 放入联咏开发环境，使用以下指令进行量化与编译。由于模型较大，建议开启 tiling 并设置足够的 tcm-size。
 
 ```bash
 ./compiler.V30 \
     --config-dir /your/config/path \
+    --pattern-name . \
     --chip 690 \
     --use-onnx \
     --bit-mode 1 \
@@ -64,14 +69,50 @@ pip install -r requirements.txt
     --use-tiling 2
 ```
 
-### 5. 性能参考 (8-bit Quantized)
+### 6. 性能参考 (8-bit Quantized)
 
-| 分辨率     | 推理耗时 (ms)   | 带宽需求 (MB)   | 备注  |
+| 分辨率     | 推理耗时 (ms)   | 带宽需求 (MB)   | 备注          |
 | ------- | ----------- | ----------- | ----------- |
 | 518x518 | ~515 ms     | ~1928 MB    | 精度最高，但负载极重  |
 | 384x384 | ~260 ms (估) | ~950 MB (估) | 推荐分辨率，兼顾实时性 |
 
-### 6. 常见问题 (FAQ)
+### 7. 对比测试
+
+把导出的 moge_518_static.onnx 放到 test 目录下，确保仿真和onnx推理使用的是同一张图片。
+
+- pc端onnx推理步骤
+  
+  ```bash
+  # onnx推理
+  python run_onnx.py
+  # 绘制输出结果
+  python draw_output.py
+  ```
+
+- 8bit模型仿真步骤
+  
+  1. 执行仿真命令
+     
+     ```bash
+     ./simulator.V30 --config-dir /your/config/path --pattern-name . --chip 690
+     ```
+  2. 把输出结果 output\debug\sim_layer_1.JPEG\float 文件夹下的文件拷贝到 test 下的 sim_out_float 文件夹下
+  3. 执行脚本绘制仿真结果
+     
+     ```bash
+     python draw_sim_output.py
+     ```
+
+- 输入图片
+  ![测试图片](test/1.JPEG)
+
+- pc端onnx推理结果
+  ![pc端onnx推理结果图片](test/moge_result_vis.png)
+
+- 8bit模型仿真结果
+  ![8bit模型仿真结果图片](test/moge_result_vis_sim.png)
+
+### 8. 常见问题 (FAQ)
 
 - 为什么 Netron 显示 unk__xxx？
   说明该维度是动态的。经过本仓库源码导出的模型，绝大部分 unk 应已消失，输入应显示为实心的 [1, 3, 518, 518]。

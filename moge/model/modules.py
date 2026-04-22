@@ -118,6 +118,11 @@ class DINOv2Encoder(nn.Module):
             wrap_dinov2_attention_with_sdpa(self.backbone.blocks[i].attn)
 
     def forward(self, image: torch.Tensor, token_rows: Union[int, torch.LongTensor], token_cols: Union[int, torch.LongTensor], return_class_token: bool = False) -> Tuple[torch.Tensor, torch.Tensor]:
+        # --- 核心自愈代码：不管外面传进来什么，内部根据 image 重新计算 ---
+        # 这样能彻底解决参数传递丢失导致的 0 维度问题
+        token_rows = image.shape[-2] // 14
+        token_cols = image.shape[-1] // 14
+        # -----------------------------------------------------------
         image_14 = F.interpolate(image, (token_rows * 14, token_cols * 14), mode="bilinear", align_corners=False, antialias=not self.onnx_compatible_mode)
         image_14 = (image_14 - self.image_mean) / self.image_std
 

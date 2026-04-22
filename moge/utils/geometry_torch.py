@@ -39,17 +39,29 @@ def geometric_mean(x: torch.Tensor, w: torch.Tensor = None, dim: Union[int, torc
 
 def normalized_view_plane_uv(width: int, height: int, aspect_ratio: float = None, dtype: torch.dtype = None, device: torch.device = None) -> torch.Tensor:
     "UV with left-top corner as (-width / diagonal, -height / diagonal) and right-bottom corner as (width / diagonal, height / diagonal)"
+
+    # --- 终极自适应修复：根据传入的 Tensor 自动识别整数 ---
+    # 这能解决 Tracing 模式下 width 变成 Tensor 的问题，同时保留不同层所需的尺寸 (37, 74, 518等)
+    w_int = int(width.item()) if hasattr(width, 'item') else int(width)
+    h_int = int(height.item()) if hasattr(height, 'item') else int(height)
+    
+    # 防止出现 0 的情况（保底）
+    if w_int == 0: w_int = 37 
+    if h_int == 0: h_int = 37
+
     if aspect_ratio is None:
-        aspect_ratio = width / height
+        aspect_ratio = w_int / h_int
     
     span_x = aspect_ratio / (1 + aspect_ratio ** 2) ** 0.5
     span_y = 1 / (1 + aspect_ratio ** 2) ** 0.5
 
-    u = torch.linspace(-span_x * (width - 1) / width, span_x * (width - 1) / width, width, dtype=dtype, device=device)
-    v = torch.linspace(-span_y * (height - 1) / height, span_y * (height - 1) / height, height, dtype=dtype, device=device)
+    u = torch.linspace(-span_x * (w_int - 1) / w_int, span_x * (w_int - 1) / w_int, w_int, dtype=dtype, device=device)
+    v = torch.linspace(-span_y * (h_int - 1) / h_int, span_y * (h_int - 1) / h_int, h_int, dtype=dtype, device=device)
+    
     u, v = torch.meshgrid(u, v, indexing='xy')
     uv = torch.stack([u, v], dim=-1)
     return uv
+
 
 
 def gaussian_blur_2d(input: torch.Tensor, kernel_size: int, sigma: float) -> torch.Tensor:

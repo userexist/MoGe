@@ -28,7 +28,11 @@ pip install -r requirements.txt
 
 ### 3. pt下载地址
 
+- huggingface
 https://huggingface.co/Ruicheng/moge-2-vits-normal/blob/main/model.pt
+
+- 百度网盘
+https://pan.baidu.com/s/1WWR5y0a4nTtcQi3RXMCNsg?pwd=sjj9
 
 ### 4. 导出静态 ONNX 步骤
 
